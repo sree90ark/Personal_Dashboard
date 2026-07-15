@@ -1,0 +1,236 @@
+{
+  "workouts": [
+    {
+      "name": "Full-Body Strength Foundations",
+      "category": "strength",
+      "duration_min": 45,
+      "difficulty": "beginner",
+      "description": "A balanced full-body session covering all major muscle groups with basic compound lifts.",
+      "exercises": ["Barbell back squat 3x8", "Flat bench press 3x8", "Bent-over row 3x10", "Overhead press 3x8", "Plank 3x30s"]
+    },
+    {
+      "name": "Push Day: Chest, Shoulders, Triceps",
+      "category": "strength",
+      "duration_min": 50,
+      "difficulty": "intermediate",
+      "description": "Upper-body pushing session targeting chest, shoulders, and triceps.",
+      "exercises": ["Incline dumbbell press 4x8", "Overhead barbell press 3x8", "Cable fly 3x12", "Lateral raise 3x15", "Triceps rope pushdown 3x12"]
+    },
+    {
+      "name": "Pull Day: Back and Biceps",
+      "category": "strength",
+      "duration_min": 50,
+      "difficulty": "intermediate",
+      "description": "Pulling-focused session to build a strong back and biceps.",
+      "exercises": ["Deadlift 3x5", "Pull-ups 4x max", "Barbell row 3x8", "Seated cable row 3x10", "Barbell curl 3x10"]
+    },
+    {
+      "name": "Leg Day: Squat Focus",
+      "category": "strength",
+      "duration_min": 55,
+      "difficulty": "intermediate",
+      "description": "Lower-body strength day built around the squat pattern.",
+      "exercises": ["Back squat 5x5", "Romanian deadlift 3x8", "Walking lunges 3x12/leg", "Leg press 3x10", "Calf raise 4x15"]
+    },
+    {
+      "name": "Deadlift Day",
+      "category": "strength",
+      "duration_min": 50,
+      "difficulty": "advanced",
+      "description": "Posterior-chain focused heavy pulling session.",
+      "exercises": ["Conventional deadlift 5x3", "Good mornings 3x8", "Barbell hip thrust 3x10", "Back extension 3x12", "Farmer's carry 3x40m"]
+    },
+    {
+      "name": "Upper Body Dumbbell Only",
+      "category": "strength",
+      "duration_min": 40,
+      "difficulty": "beginner",
+      "description": "No barbell needed — a complete upper-body session using just dumbbells.",
+      "exercises": ["Dumbbell bench press 3x10", "Dumbbell row 3x10", "Arnold press 3x10", "Hammer curl 3x12", "Skull crusher 3x12"]
+    },
+    {
+      "name": "Kettlebell Strength Circuit",
+      "category": "strength",
+      "duration_min": 35,
+      "difficulty": "intermediate",
+      "description": "Full-body kettlebell circuit building strength and stability.",
+      "exercises": ["Kettlebell goblet squat 4x10", "Kettlebell swing 4x15", "Single-arm row 3x10/side", "Turkish get-up 3x3/side", "Kettlebell farmer carry 3x40m"]
+    },
+    {
+      "name": "Bodyweight Strength (No Equipment)",
+      "category": "strength",
+      "duration_min": 30,
+      "difficulty": "beginner",
+      "description": "Build strength anywhere using only your bodyweight.",
+      "exercises": ["Push-ups 4x max", "Bodyweight squats 4x20", "Pike push-ups 3x10", "Reverse lunges 3x12/leg", "Plank shoulder taps 3x20"]
+    },
+    {
+      "name": "5K Steady-State Run",
+      "category": "cardio",
+      "duration_min": 30,
+      "difficulty": "beginner",
+      "description": "A moderate-paced continuous run to build aerobic base.",
+      "exercises": ["5 min warm-up walk", "5K run at conversational pace", "5 min cool-down walk", "Light stretching"]
+    },
+    {
+      "name": "Long Slow Distance Ride",
+      "category": "cardio",
+      "duration_min": 60,
+      "difficulty": "intermediate",
+      "description": "Endurance-building cycling session at an easy, sustainable pace.",
+      "exercises": ["10 min easy spin warm-up", "40 min steady zone-2 ride", "10 min cool-down spin"]
+    },
+    {
+      "name": "Rowing Machine Endurance",
+      "category": "cardio",
+      "duration_min": 30,
+      "difficulty": "intermediate",
+      "description": "Continuous rowing session for cardiovascular endurance and back strength.",
+      "exercises": ["5 min warm-up row", "20 min steady-state row @ moderate effort", "5 min cool-down row"]
+    },
+    {
+      "name": "Incline Treadmill Walk",
+      "category": "cardio",
+      "duration_min": 40,
+      "difficulty": "beginner",
+      "description": "Low-impact fat-burning walk with incline for extra intensity.",
+      "exercises": ["5 min flat warm-up walk", "30 min walk at 10-15% incline", "5 min flat cool-down walk"]
+    },
+    {
+      "name": "Swim Endurance Set",
+      "category": "cardio",
+      "duration_min": 45,
+      "difficulty": "intermediate",
+      "description": "Pool-based cardio session mixing strokes for full-body conditioning.",
+      "exercises": ["200m warm-up freestyle", "8x100m freestyle at moderate pace, 20s rest", "200m cool-down mixed stroke"]
+    },
+    {
+      "name": "Stair Climber Cardio",
+      "category": "cardio",
+      "duration_min": 25,
+      "difficulty": "intermediate",
+      "description": "Steady stair-climbing session for legs and cardiovascular fitness.",
+      "exercises": ["3 min warm-up", "20 min steady stair climbing", "2 min cool-down"]
+    },
+    {
+      "name": "Classic HIIT: 20 Minute Burner",
+      "category": "hiit",
+      "duration_min": 20,
+      "difficulty": "intermediate",
+      "description": "Alternating high-intensity intervals with short rest for a fast, effective session.",
+      "exercises": ["Warm-up 3 min", "8 rounds: 30s burpees / 30s rest", "8 rounds: 30s mountain climbers / 30s rest", "Cool-down stretch 3 min"]
+    },
+    {
+      "name": "Tabata Sprint Intervals",
+      "category": "hiit",
+      "duration_min": 20,
+      "difficulty": "advanced",
+      "description": "Classic Tabata protocol (20s work/10s rest) applied to sprint intervals.",
+      "exercises": ["Warm-up jog 5 min", "8 rounds: 20s all-out sprint / 10s rest", "Cool-down walk 5 min"]
+    },
+    {
+      "name": "Bodyweight HIIT Circuit",
+      "category": "hiit",
+      "duration_min": 25,
+      "difficulty": "intermediate",
+      "description": "No-equipment HIIT circuit combining strength and cardio movements.",
+      "exercises": ["Jump squats 40s/20s rest x4", "Push-up to shoulder tap 40s/20s rest x4", "High knees 40s/20s rest x4", "Plank jacks 40s/20s rest x4"]
+    },
+    {
+      "name": "Kettlebell HIIT Blast",
+      "category": "hiit",
+      "duration_min": 25,
+      "difficulty": "advanced",
+      "description": "High-intensity kettlebell circuit for conditioning and power.",
+      "exercises": ["Kettlebell swings 45s/15s rest x5", "Goblet squat jumps 45s/15s rest x5", "Kettlebell snatch 45s/15s rest x5"]
+    },
+    {
+      "name": "EMOM Conditioning",
+      "category": "hiit",
+      "duration_min": 20,
+      "difficulty": "intermediate",
+      "description": "Every-minute-on-the-minute format alternating strength and cardio moves.",
+      "exercises": ["Min 1: 12 kettlebell swings", "Min 2: 10 burpees", "Min 3: 15 air squats", "Repeat cycle x5"]
+    },
+    {
+      "name": "Sprint 8 Protocol",
+      "category": "hiit",
+      "duration_min": 30,
+      "difficulty": "advanced",
+      "description": "8 all-out sprints with full recovery, popularized for metabolic conditioning.",
+      "exercises": ["Warm-up jog 5 min", "8x 30s all-out sprint with 90s walk recovery", "Cool-down walk 5 min"]
+    },
+    {
+      "name": "Morning Mobility Flow",
+      "category": "yoga",
+      "duration_min": 15,
+      "difficulty": "beginner",
+      "description": "Gentle joint-mobility sequence to start the day and reduce stiffness.",
+      "exercises": ["Cat-cow x10", "World's greatest stretch x5/side", "Hip circles x10/side", "Neck rolls x5/direction", "Ankle circles x10/side"]
+    },
+    {
+      "name": "Vinyasa Flow (Beginner)",
+      "category": "yoga",
+      "duration_min": 30,
+      "difficulty": "beginner",
+      "description": "A gentle, flowing yoga sequence linking breath with movement.",
+      "exercises": ["Sun salutation A x5", "Warrior I and II each side", "Triangle pose each side", "Seated forward fold", "Savasana 5 min"]
+    },
+    {
+      "name": "Deep Stretch and Recovery",
+      "category": "yoga",
+      "duration_min": 25,
+      "difficulty": "beginner",
+      "description": "Slow, static stretching session focused on recovery and flexibility.",
+      "exercises": ["Pigeon pose 2 min/side", "Seated hamstring stretch 2 min/side", "Reclined spinal twist 1 min/side", "Child's pose 3 min", "Legs-up-the-wall 5 min"]
+    },
+    {
+      "name": "Power Yoga Session",
+      "category": "yoga",
+      "duration_min": 45,
+      "difficulty": "intermediate",
+      "description": "A more athletic, strength-building yoga flow.",
+      "exercises": ["Sun salutation B x8", "Chair pose hold 1 min", "Crow pose practice 3x30s", "Warrior III each side", "Wheel pose 3x20s"]
+    },
+    {
+      "name": "Hip Opener Mobility Routine",
+      "category": "yoga",
+      "duration_min": 20,
+      "difficulty": "beginner",
+      "description": "Targeted mobility work for tight hips, ideal after long sitting.",
+      "exercises": ["90/90 hip stretch 2 min/side", "Butterfly stretch 2 min", "Lizard pose 1 min/side", "Frog stretch 2 min", "Deep squat hold 2 min"]
+    },
+    {
+      "name": "Core Crusher",
+      "category": "core",
+      "duration_min": 20,
+      "difficulty": "intermediate",
+      "description": "Focused abdominal and core-stability circuit.",
+      "exercises": ["Plank 3x45s", "Bicycle crunches 3x20", "Russian twists 3x20", "Leg raises 3x15", "Side plank 3x30s/side"]
+    },
+    {
+      "name": "Beginner Core Basics",
+      "category": "core",
+      "duration_min": 15,
+      "difficulty": "beginner",
+      "description": "Gentle introduction to core training with foundational movements.",
+      "exercises": ["Dead bug 3x10/side", "Bird dog 3x10/side", "Modified plank 3x20s", "Glute bridge 3x12"]
+    },
+    {
+      "name": "Advanced Ab Circuit",
+      "category": "core",
+      "duration_min": 25,
+      "difficulty": "advanced",
+      "description": "High-difficulty core circuit combining stability and rotational strength.",
+      "exercises": ["Hanging leg raises 4x12", "Ab wheel rollout 4x10", "Weighted Russian twists 4x20", "V-ups 4x15", "Plank with shoulder tap 4x40s"]
+    },
+    {
+      "name": "Core and Lower Back Stability",
+      "category": "core",
+      "duration_min": 20,
+      "difficulty": "intermediate",
+      "description": "Balanced core work that also strengthens the lower back for injury prevention.",
+      "exercises": ["Superman hold 3x30s", "Bird dog 3x12/side", "Pallof press 3x12/side", "Side plank with rotation 3x10/side"]
+    }
+  ]
+}
