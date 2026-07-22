@@ -6,6 +6,7 @@
  * from /public and exposes a REST API backed by JSON files in /data.
  */
 
+const fs = require('fs');
 const path = require('path');
 const { fork } = require('child_process');
 const express = require('express');
@@ -588,6 +589,320 @@ function readHealth() {
   if (!Array.isArray(data.workouts)) data.workouts = [];
   return data;
 }
+
+// ---------------------------------------------------------------------------
+// Google Health (Google Fit REST API) integration
+//
+// Google's on-device "Health Connect" store has no server-callable API, so
+// syncing to a Node backend goes through the Google Fitness REST API
+// instead (fitness.googleapis.com) - the same cloud API that Health
+// Connect-compatible apps sync into. Requires a Google Cloud OAuth2 client;
+// credentials live in data/google-credentials.json (gitignored, saved via
+// the Health section's "Connect Google Health" modal) or the
+// GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET env vars, which take precedence.
+// ---------------------------------------------------------------------------
+
+const GOOGLE_CRED_PATH = path.join(__dirname, 'data', 'google-credentials.json');
+const GOOGLE_FIT_SCOPE = 'https://www.googleapis.com/auth/fitness.activity.read';
+
+function loadGoogleCredentials() {
+  const envId = process.env.GOOGLE_CLIENT_ID;
+  const envSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (envId && envSecret) {
+    return {
+      clientId: envId,
+      clientSecret: envSecret,
+      redirectUri: process.env.GOOGLE_REDIRECT_URI || `http://localhost:${PORT}/auth/google/callback`
+    };
+  }
+  if (fs.existsSync(GOOGLE_CRED_PATH)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(GOOGLE_CRED_PATH, 'utf8'));
+      if (raw.clientId && raw.clientSecret) {
+        return {
+          clientId: raw.clientId,
+          clientSecret: raw.clientSecret,
+          redirectUri: raw.redirectUri || `http://localhost:${PORT}/auth/google/callback`
+        };
+      }
+    } catch (err) {
+      console.error('[google-health] Failed to read data/google-credentials.json:', err.message);
+    }
+  }
+  return null;
+}
+
+function escapeHtmlServer(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resultPage(title, message, { success = true, autoRedirect = true } = {}) {
+  const accent = success ? '#0ca30c' : '#e66767';
+  const redirectScript = autoRedirect
+    ? `<script>setTimeout(function(){ window.location.href = '/'; }, 2500);</script>`
+    : '';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtmlServer(title)}</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0d0d0d;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}
+  .card{background:#1a1a19;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:32px 40px;max-width:460px;text-align:center}
+  h1{font-size:19px;color:${accent};margin:0 0 12px}
+  p{color:#c3c2b7;font-size:14px;line-height:1.6}
+  a{color:#3987e5;text-decoration:none}
+</style></head>
+<body><div class="card"><h1>${escapeHtmlServer(title)}</h1><p>${escapeHtmlServer(message)}</p>
+<p><a href="/">Return to dashboard</a></p></div>${redirectScript}</body></html>`;
+}
+
+async function exchangeGoogleCode(creds, code) {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: creds.clientId,
+      client_secret: creds.clientSecret,
+      redirect_uri: creds.redirectUri,
+      grant_type: 'authorization_code'
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error_description || data.error || 'Google token exchange failed');
+  }
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || null,
+    expiresIn: data.expires_in
+  };
+}
+
+async function refreshGoogleToken(creds, refreshToken) {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: creds.clientId,
+      client_secret: creds.clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token'
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error_description || data.error || 'Google token refresh failed');
+  }
+  return { accessToken: data.access_token, expiresIn: data.expires_in };
+}
+
+async function ensureValidGoogleAccessToken() {
+  const creds = loadGoogleCredentials();
+  if (!creds) throw new Error('Google Health credentials are not configured yet.');
+  const store = readJSON('google-health');
+  if (!store.connected || !store.refreshToken) {
+    throw new Error('Not connected to Google Health yet.');
+  }
+  if (store.accessToken && store.expiresAt && store.expiresAt - Date.now() > 60000) {
+    return store.accessToken;
+  }
+  const refreshed = await refreshGoogleToken(creds, store.refreshToken);
+  store.accessToken = refreshed.accessToken;
+  store.expiresAt = Date.now() + refreshed.expiresIn * 1000;
+  writeJSON('google-health', store);
+  return store.accessToken;
+}
+
+// Maps Google Fit numeric activity type codes to this app's workout
+// categories (strength/cardio/hiit/yoga/core). Unmapped codes default to
+// cardio, the broadest bucket. Reference: Google Fit activity type table.
+const GOOGLE_ACTIVITY_TYPE_MAP = {
+  1: 'cardio', 7: 'cardio', 8: 'cardio', 9: 'cardio', 15: 'cardio', 16: 'cardio',
+  17: 'cardio', 18: 'cardio', 19: 'cardio', 25: 'cardio', 35: 'cardio', 40: 'cardio',
+  53: 'cardio', 54: 'cardio', 56: 'cardio', 57: 'cardio', 58: 'cardio', 61: 'cardio',
+  62: 'cardio', 64: 'cardio', 65: 'cardio', 67: 'cardio', 68: 'cardio', 77: 'cardio',
+  78: 'cardio', 82: 'cardio', 83: 'cardio', 84: 'cardio', 88: 'cardio', 93: 'cardio',
+  94: 'cardio', 95: 'cardio',
+  20: 'strength', 41: 'strength', 47: 'strength', 80: 'strength', 97: 'strength',
+  21: 'core', 39: 'core',
+  22: 'hiit', 42: 'hiit', 46: 'hiit', 117: 'hiit',
+  45: 'yoga', 49: 'yoga', 108: 'yoga', 109: 'yoga'
+};
+
+function mapGoogleActivityType(typeCode) {
+  return GOOGLE_ACTIVITY_TYPE_MAP[typeCode] || 'cardio';
+}
+
+/**
+ * Pulls Google Fit sessions from the last 30 days and merges any not
+ * already imported (deduped by a `google:<sessionId>` sourceId tag on the
+ * workout record) into data/health.json.
+ */
+async function syncGoogleFitWorkouts() {
+  const accessToken = await ensureValidGoogleAccessToken();
+  const now = Date.now();
+  const startMillis = now - 30 * 24 * 60 * 60 * 1000;
+
+  const url = new URL('https://www.googleapis.com/fitness/v1/users/me/sessions');
+  url.searchParams.set('startTime', new Date(startMillis).toISOString());
+  url.searchParams.set('endTime', new Date(now).toISOString());
+
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if (!res.ok) {
+    throw new Error(`Google Fit API error (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  const sessions = Array.isArray(data.session) ? data.session : [];
+
+  const health = readHealth();
+  const existingSourceIds = new Set(
+    health.workouts.filter((w) => w.sourceId).map((w) => w.sourceId)
+  );
+
+  let imported = 0;
+  sessions.forEach((session) => {
+    const sourceId = `google:${session.id}`;
+    if (existingSourceIds.has(sourceId)) return;
+    const startMs = Number(session.startTimeMillis);
+    const endMs = Number(session.endTimeMillis);
+    if (!startMs || !endMs || endMs <= startMs) return;
+
+    health.workouts.push({
+      id: makeId(),
+      date: localDateIso(new Date(startMs)),
+      type: mapGoogleActivityType(session.activityType),
+      duration_min: Math.round((endMs - startMs) / 60000),
+      calories: null,
+      notes: session.name ? `Synced from Google Fit: ${session.name}` : 'Synced from Google Fit',
+      sourceId
+    });
+    imported++;
+  });
+
+  if (imported > 0) {
+    writeJSON('health', health);
+  }
+
+  const store = readJSON('google-health');
+  store.lastSyncAt = new Date().toISOString();
+  store.lastSyncCount = imported;
+  writeJSON('google-health', store);
+
+  return { imported, total: sessions.length };
+}
+
+app.post('/api/google-health/credentials', (req, res) => {
+  const { clientId, clientSecret } = req.body || {};
+  if (!clientId || !clientSecret || typeof clientId !== 'string' || typeof clientSecret !== 'string') {
+    return res.status(400).json({ error: 'clientId and clientSecret are required' });
+  }
+  fs.mkdirSync(path.dirname(GOOGLE_CRED_PATH), { recursive: true });
+  fs.writeFileSync(GOOGLE_CRED_PATH, JSON.stringify({
+    clientId: clientId.trim(),
+    clientSecret: clientSecret.trim(),
+    redirectUri: `http://localhost:${PORT}/auth/google/callback`
+  }, null, 2), 'utf8');
+  res.json({ saved: true });
+});
+
+app.get('/api/google-health/status', (req, res) => {
+  const creds = loadGoogleCredentials();
+  const store = readJSON('google-health');
+  res.json({
+    configured: !!creds,
+    connected: !!(store.connected && store.refreshToken),
+    connectedAt: store.connectedAt || null,
+    lastSyncAt: store.lastSyncAt || null,
+    lastSyncCount: store.lastSyncCount
+  });
+});
+
+app.post('/api/google-health/sync', async (req, res) => {
+  const store = readJSON('google-health');
+  if (!store.connected || !store.refreshToken) {
+    return res.status(401).json({ error: 'Not connected to Google Health yet.' });
+  }
+  try {
+    const result = await syncGoogleFitWorkouts();
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/google-health/disconnect', (req, res) => {
+  writeJSON('google-health', {
+    connected: false,
+    accessToken: null,
+    refreshToken: null,
+    expiresAt: null,
+    connectedAt: null,
+    lastSyncAt: null,
+    lastSyncCount: null
+  });
+  res.json({ disconnected: true });
+});
+
+app.get('/auth/google', (req, res) => {
+  const creds = loadGoogleCredentials();
+  if (!creds) {
+    return res.status(400).send(resultPage(
+      'Google Health is not configured yet',
+      'Save your Google OAuth Client ID and Secret in the Connect Google Health modal first, then try again.',
+      { success: false, autoRedirect: false }
+    ));
+  }
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', creds.clientId);
+  authUrl.searchParams.set('redirect_uri', creds.redirectUri);
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('scope', GOOGLE_FIT_SCOPE);
+  authUrl.searchParams.set('access_type', 'offline');
+  authUrl.searchParams.set('prompt', 'consent');
+  res.redirect(authUrl.toString());
+});
+
+app.get('/auth/google/callback', async (req, res) => {
+  const { code, error } = req.query;
+  if (error) {
+    return res.send(resultPage('Authorization cancelled', `Google reported: ${error}`, { success: false }));
+  }
+  const creds = loadGoogleCredentials();
+  if (!creds || !code) {
+    return res.status(400).send(resultPage(
+      'Connection failed',
+      'Missing Google credentials or authorization code. Please try connecting again.',
+      { success: false }
+    ));
+  }
+  try {
+    const tokens = await exchangeGoogleCode(creds, code);
+    const previous = readJSON('google-health');
+    writeJSON('google-health', {
+      connected: true,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken || previous.refreshToken || null,
+      expiresAt: Date.now() + tokens.expiresIn * 1000,
+      connectedAt: new Date().toISOString(),
+      lastSyncAt: null,
+      lastSyncCount: null
+    });
+    const syncResult = await syncGoogleFitWorkouts();
+    res.send(resultPage(
+      'Connected to Google Health',
+      `Imported ${syncResult.imported} workout(s) from the last 30 days.`,
+      { success: true }
+    ));
+  } catch (err) {
+    console.error('[google-health] OAuth callback failed:', err.message);
+    res.status(500).send(resultPage('Connection failed', err.message, { success: false }));
+  }
+});
 
 app.get('/api/health', (req, res) => {
   res.json(readHealth());

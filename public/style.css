@@ -491,6 +491,12 @@ input:focus, select:focus, textarea:focus {
   border-radius: 4px;
 }
 
+.google-health-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* ------------------------------- Tables ---------------------------------- */
 
 .table-wrap {

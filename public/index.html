@@ -271,7 +271,7 @@
 
       <!-- HEALTH SECTION -->
       <section id="section-health" class="page">
-        <div id="health-kpis" class="kpi-row kpi-row-4"></div>
+        <div id="health-kpis" class="cards-row"></div>
 
         <div class="panel">
           <h2>Activity &mdash; Last 12 Weeks</h2>
@@ -331,7 +331,10 @@
         </div>
 
         <div class="panel">
-          <button id="connect-fitbit-btn" class="btn btn-secondary">Connect Fitbit</button>
+          <div class="google-health-row">
+            <button id="connect-google-btn" class="btn btn-secondary">Connect Google Health</button>
+            <span id="google-health-status" class="hint-text"></span>
+          </div>
         </div>
       </section>
 
@@ -359,21 +362,41 @@
   </div>
 </div>
 
-<!-- Modal: Connect Fitbit -->
-<div id="fitbit-modal" class="modal-overlay hidden">
+<!-- Modal: Connect Google Health -->
+<div id="google-health-modal" class="modal-overlay hidden">
   <div class="modal">
-    <h2>Connect Fitbit</h2>
-    <p>There is no live Fitbit connection built into this dashboard yet. Fitbit's API requires OAuth2 authorization, which needs a registered app and a bit of server-side plumbing.</p>
-    <p><strong>To set it up yourself:</strong></p>
-    <ol>
-      <li>Register a personal app at <a href="https://dev.fitbit.com/apps/new" target="_blank" rel="noopener">dev.fitbit.com/apps/new</a>.</li>
-      <li>Choose "Personal" application type and note your <code>Client ID</code> and <code>Client Secret</code>.</li>
-      <li>Implement the OAuth2 Authorization Code flow to get an access token and refresh token.</li>
-      <li>Call endpoints like <code>/1/user/-/activities/date/{date}.json</code> to pull workouts, then extend <code>server.js</code> to store the results using the existing health workout format.</li>
-    </ol>
-    <p><strong>What works right now:</strong> manual workout logging via the form in the Health section &mdash; it already tracks streaks, weekly minutes, and history.</p>
+    <h2>Connect Google Health</h2>
+    <p>Sync workouts from any wearable or app connected to Google Fit &mdash; Fitbit, Wear OS, Strava, and more &mdash; directly into your workout log below.</p>
+
+    <div id="google-health-setup">
+      <p><strong>One-time setup (about 5 minutes):</strong></p>
+      <ol>
+        <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create a project.</li>
+        <li>Under "APIs &amp; Services &rarr; Library", enable the <strong>Fitness API</strong>.</li>
+        <li>Under "Credentials", create an <strong>OAuth 2.0 Client ID</strong> (application type: Web application).</li>
+        <li>Add this authorized redirect URI: <code id="google-redirect-uri">http://localhost:3000/auth/google/callback</code></li>
+        <li>Paste the Client ID and Client Secret below and save.</li>
+      </ol>
+      <div class="inline-form">
+        <input type="text" id="google-client-id" placeholder="Google Client ID" autocomplete="off" />
+        <input type="password" id="google-client-secret" placeholder="Google Client Secret" autocomplete="off" />
+      </div>
+      <button id="google-save-credentials-btn" class="btn btn-primary">Save &amp; Connect</button>
+      <p id="google-setup-result" class="hint-text"></p>
+    </div>
+
+    <div id="google-health-connected" class="hidden">
+      <p class="hint-text">&#10003; Connected to Google Health.</p>
+      <p id="google-health-sync-info" class="hint-text"></p>
+      <div class="modal-actions" style="justify-content: flex-start; gap: 10px;">
+        <button id="google-sync-now-btn" class="btn btn-primary">Sync Now</button>
+        <button id="google-disconnect-btn" class="btn btn-secondary">Disconnect</button>
+      </div>
+    </div>
+
+    <p class="hint-text" style="margin-top:14px;">Note: Google is retiring the classic Fit APIs in favor of on-device Health Connect, so availability can vary by account and region. Manual workout logging above always works as a fallback &mdash; it already tracks streaks, weekly minutes, and history.</p>
     <div class="modal-actions">
-      <button class="btn btn-primary modal-close-btn">Got it</button>
+      <button class="btn btn-secondary modal-close-btn">Close</button>
     </div>
   </div>
 </div>

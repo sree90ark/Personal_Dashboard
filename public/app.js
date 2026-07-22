@@ -520,6 +520,7 @@
       renderHealthSuggestions(cache['health-suggestions']);
     }
     await loadHealthLog();
+    refreshGoogleHealthModal();
   }
 
   function renderWorkoutSummary(workout) {
@@ -655,6 +656,20 @@
     renderWeeklyMinutesChart(workouts);
   }
 
+  function statCard(label, value) {
+    const card = document.createElement('div');
+    card.className = 'card stat-card';
+    const labelEl = document.createElement('div');
+    labelEl.className = 'stat-label';
+    labelEl.textContent = label;
+    const valueEl = document.createElement('div');
+    valueEl.className = 'stat-value';
+    valueEl.textContent = value;
+    card.appendChild(labelEl);
+    card.appendChild(valueEl);
+    return card;
+  }
+
   function renderHealthStats(workouts) {
     // Streak: consecutive days (including today or yesterday) with a logged workout.
     const daysWithWorkout = new Set(workouts.map((w) => w.date));
@@ -673,7 +688,6 @@
         break;
       }
     }
-    document.getElementById('streak-count').textContent = `${streak} day${streak === 1 ? '' : 's'}`;
 
     const now = new Date();
     const startOfWeek = new Date(now);
@@ -682,13 +696,20 @@
     startOfWeek.setHours(0, 0, 0, 0);
 
     const workoutsThisWeek = workouts.filter((w) => new Date(w.date) >= startOfWeek).length;
-    document.getElementById('workouts-this-week').textContent = workoutsThisWeek;
 
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const minutesThisMonth = workouts
-      .filter((w) => new Date(w.date) >= startOfMonth)
-      .reduce((sum, w) => sum + (Number(w.duration_min) || 0), 0);
-    document.getElementById('minutes-this-month').textContent = minutesThisMonth;
+    const workoutsThisMonth = workouts.filter((w) => new Date(w.date) >= startOfMonth);
+    const minutesThisMonth = workoutsThisMonth.reduce((sum, w) => sum + (Number(w.duration_min) || 0), 0);
+    const avgSessionMinutes = workoutsThisMonth.length
+      ? Math.round(minutesThisMonth / workoutsThisMonth.length)
+      : 0;
+
+    const kpiRow = document.getElementById('health-kpis');
+    kpiRow.innerHTML = '';
+    kpiRow.appendChild(statCard('Streak', `${streak} day${streak === 1 ? '' : 's'}`));
+    kpiRow.appendChild(statCard('Workouts This Week', String(workoutsThisWeek)));
+    kpiRow.appendChild(statCard('Minutes This Month', String(minutesThisMonth)));
+    kpiRow.appendChild(statCard('Avg Session Length', `${avgSessionMinutes} min`));
   }
 
   function renderWeeklyMinutesChart(workouts) {
@@ -705,7 +726,7 @@
       workouts.filter((w) => w.date === iso).reduce((sum, w) => sum + (Number(w.duration_min) || 0), 0)
     );
 
-    renderChart('weekly-minutes-chart', 'bar', {
+    renderChart('weekly-volume-chart', 'bar', {
       labels,
       datasets: [{
         label: 'Minutes',
@@ -1128,6 +1149,34 @@
   }
 
   // ---------------------------------------------------------------------
+  // Google Health
+  // ---------------------------------------------------------------------
+
+  async function refreshGoogleHealthModal() {
+    const setupEl = document.getElementById('google-health-setup');
+    const connectedEl = document.getElementById('google-health-connected');
+    const infoEl = document.getElementById('google-health-sync-info');
+    const statusEl = document.getElementById('google-health-status');
+    try {
+      const status = await apiGet('/api/google-health/status');
+      if (status.connected) {
+        setupEl.classList.add('hidden');
+        connectedEl.classList.remove('hidden');
+        infoEl.textContent = status.lastSyncAt
+          ? `Last synced ${formatRelativeTime(status.lastSyncAt)} (${status.lastSyncCount} new workout(s)).`
+          : 'Not synced yet — click Sync Now.';
+        statusEl.textContent = 'Connected';
+      } else {
+        setupEl.classList.remove('hidden');
+        connectedEl.classList.add('hidden');
+        statusEl.textContent = status.configured ? 'Not connected yet' : '';
+      }
+    } catch (err) {
+      statusEl.textContent = '';
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Modals
   // ---------------------------------------------------------------------
 
@@ -1136,9 +1185,54 @@
     const bankModal = document.getElementById('bank-modal');
     bankBtn.addEventListener('click', () => bankModal.classList.remove('hidden'));
 
-    const fitbitBtn = document.getElementById('connect-fitbit-btn');
-    const fitbitModal = document.getElementById('fitbit-modal');
-    fitbitBtn.addEventListener('click', () => fitbitModal.classList.remove('hidden'));
+    const googleBtn = document.getElementById('connect-google-btn');
+    const googleModal = document.getElementById('google-health-modal');
+    googleBtn.addEventListener('click', () => {
+      googleModal.classList.remove('hidden');
+      refreshGoogleHealthModal();
+    });
+
+    document.getElementById('google-redirect-uri').textContent =
+      `${window.location.origin}/auth/google/callback`;
+
+    document.getElementById('google-save-credentials-btn').addEventListener('click', async () => {
+      const clientId = document.getElementById('google-client-id').value.trim();
+      const clientSecret = document.getElementById('google-client-secret').value.trim();
+      const resultEl = document.getElementById('google-setup-result');
+      if (!clientId || !clientSecret) {
+        resultEl.textContent = 'Enter both the Client ID and Client Secret.';
+        return;
+      }
+      try {
+        resultEl.textContent = 'Saving...';
+        await apiSend('/api/google-health/credentials', 'POST', { clientId, clientSecret });
+        resultEl.textContent = 'Saved. Redirecting to Google to authorize...';
+        window.location.href = '/auth/google';
+      } catch (err) {
+        resultEl.textContent = `Failed to save: ${err.message}`;
+      }
+    });
+
+    document.getElementById('google-sync-now-btn').addEventListener('click', async () => {
+      const infoEl = document.getElementById('google-health-sync-info');
+      infoEl.textContent = 'Syncing...';
+      try {
+        const result = await apiSend('/api/google-health/sync', 'POST');
+        infoEl.textContent = `Synced ${result.imported} new workout(s) (${result.total} found in the last 30 days).`;
+        await loadHealthSection();
+      } catch (err) {
+        infoEl.textContent = `Sync failed: ${err.message}`;
+      }
+    });
+
+    document.getElementById('google-disconnect-btn').addEventListener('click', async () => {
+      try {
+        await apiSend('/api/google-health/disconnect', 'POST');
+        await refreshGoogleHealthModal();
+      } catch (err) {
+        alert(`Failed to disconnect: ${err.message}`);
+      }
+    });
 
     document.querySelectorAll('.modal-close-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

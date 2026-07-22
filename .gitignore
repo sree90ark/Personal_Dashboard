@@ -8,6 +8,7 @@ yarn-error.log
 data/*.json
 !data/quotes-library.json
 !data/workout-library.json
+!data/google-credentials.example.json
 
 # IDE and editor
 .vscode/

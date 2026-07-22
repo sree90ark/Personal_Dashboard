@@ -109,13 +109,19 @@ project yourself. Until then, the working path is:
 - A monthly CSV export from your bank, imported via the CSV import box
   (expects a header row: `date,description,category,amount`).
 
-## Extending: Fitbit sync
+## Extending: Google Health sync
 
-Similarly, the Health section's **Connect Fitbit** button explains that
-Fitbit's API requires OAuth2 and a personal app registered at
-[dev.fitbit.com](https://dev.fitbit.com/apps/new). No fake connection is
-simulated — manual workout logging is the fully working path today, complete
-with streaks, weekly charts, and history.
+The Health section now integrates with **Google Health Connect** to sync workouts
+from Fitbit, Oura Ring, Strava, Peloton, Garmin, Apple Health, and more. 
+
+Setup requires:
+1. A Google Cloud Project with OAuth2 credentials (free)
+2. Connecting your wearable/app to [Google Health](https://health.google.com)
+3. Authorizing Personal Dashboard for read access
+
+**See [GOOGLE_HEALTH_SETUP.md](GOOGLE_HEALTH_SETUP.md) for complete setup instructions.**
+
+Until you set it up, manual workout logging works fully with streaks, charts, and history.
 
 ## Project layout
 
